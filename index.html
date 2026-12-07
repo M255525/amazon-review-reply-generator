@@ -90,6 +90,21 @@
   .lang-tabs button.active{background:var(--amber);color:#111;}
   footer{max-width:860px;margin:0 auto;padding:20px 20px 60px;display:flex;flex-direction:column;gap:16px;}
   .hint{font-size:12px;color:var(--sub);margin-top:6px;}
+  .ex-group{width:100%;font-size:12px;color:var(--sub);margin-top:4px;}
+  .switch-row{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:13px;color:var(--text);cursor:pointer;}
+  .switch-row input{width:18px;height:18px;margin:0;accent-color:var(--amber);flex:none;}
+  .switch-row small{display:block;color:var(--sub);font-size:12px;margin-top:2px;}
+  .saved-card{grid-column:1/-1;}
+  .saved-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}
+  .saved-tools input[type=text]{flex:1 1 200px;width:auto;}
+  .saved-tools label.inline{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--sub);}
+  .saved-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;}
+  .saved-item{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--panel2);}
+  .saved-item .meta{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 10px;}
+  .saved-item .meta b{color:var(--amber);font-weight:600;}
+  .saved-item .preview{font-size:13px;margin:6px 0 8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .saved-item .ops{display:flex;flex-wrap:wrap;gap:6px;}
+  .saved-empty{font-size:13px;color:var(--sub);padding:10px 0;}
 
   @media (max-width:600px){
     header{padding:14px 16px;}
@@ -242,6 +257,7 @@
     <div class="output-box" id="output">尚未產生內容。填好左側表單後按「產生回覆」。</div>
     <div class="actions">
       <button class="btn-ghost btn-sm" onclick="copyOutput()">📋 複製</button>
+      <button class="btn-ghost btn-sm" onclick="saveCurrentReply()">💾 存到本機</button>
       <button class="btn-ghost btn-sm" onclick="downloadOutput()">⬇ 下載 .txt</button>
       <button class="btn-ghost btn-sm" onclick="downloadPracticeCertificate()">🎓 下載練習證明（圖檔）</button>
     </div>
@@ -250,6 +266,21 @@
       <h2 style="font-size:14px;">合規檢查（Amazon 政策）</h2>
       <ul id="complianceList"><li class="ok">尚未檢查</li></ul>
     </div>
+  </div>
+
+  <div class="card saved-card" id="savedCard">
+    <h2>3. 已存在本機的回覆 <span class="badge" id="savedCount">0 筆</span></h2>
+    <div class="saved-tools">
+      <input type="text" id="savedSearch" placeholder="搜尋商品名稱、顧客原文或回覆內容…" oninput="renderSaved()">
+      <label class="inline"><input type="checkbox" id="autoSave" onchange="setAutoSave(this.checked)"> 產生後自動存</label>
+      <button class="btn-ghost btn-sm" onclick="exportSaved('txt')">⬇ 全部匯出 .txt</button>
+      <button class="btn-ghost btn-sm" onclick="exportSaved('json')">⬇ 備份 .json</button>
+      <button class="btn-ghost btn-sm" onclick="document.getElementById('savedImport').click()">⬆ 匯入備份</button>
+      <input type="file" id="savedImport" accept=".json,application/json" style="display:none" onchange="importSaved(this)">
+      <button class="btn-ghost btn-sm" onclick="clearSaved()">🗑 全部清除</button>
+    </div>
+    <ul class="saved-list" id="savedList"></ul>
+    <p class="hint">存的回覆只放在這台電腦、這個瀏覽器（localStorage，最多 200 筆，超過會刪最舊的），不會上傳。換電腦或清除瀏覽器資料前，請先「備份 .json」。</p>
   </div>
 </div>
 
@@ -269,6 +300,9 @@
     <input type="text" id="apiKey" placeholder="sk-...">
     <label>模型名稱（選填，留空用預設）</label>
     <input type="text" id="modelName" placeholder="例：claude-sonnet-5 / gpt-4o / gemini-3.6-flash">
+    <label class="switch-row"><input type="checkbox" id="aiDisabled">
+      <span>暫時停用 AI（金鑰保留不刪除）<small>勾選後一律用規則式範本產生，不會連線到服務商、不花 API 費用；取消勾選即恢復。</small></span>
+    </label>
     <div class="actions">
       <button class="btn-primary" onclick="saveSettings()">儲存</button>
       <button class="btn-ghost" onclick="closeSettings()">取消</button>
@@ -282,7 +316,7 @@
     <ul>
       <li>本工具產出的回覆僅供草稿參考，不保證完全符合 Amazon 當下最新的政策規範，送出前請自行對照 Amazon Seller Central 正式規範逐項確認。</li>
       <li>「合規檢查」只涵蓋常見的高風險類型（以優惠換取評論修改/移除、外部聯絡方式、宣傳用語等），不涵蓋 Amazon 全部政策，未被標示不代表一定合規。</li>
-      <li>請勿在任何欄位輸入真實顧客個資（姓名、地址、訂單號等機敏資訊）——欄位資料只存在你自己瀏覽器的 localStorage，不會上傳到任何伺服器；「姓名／學號／系所／組別」為選填欄位，僅用於你自行下載的練習證明圖檔，同樣只存在你的瀏覽器本機。</li>
+      <li>請勿在任何欄位輸入真實顧客個資（姓名、地址、訂單號等機敏資訊）——欄位資料只存在你自己瀏覽器的 localStorage，不會上傳到任何伺服器；按「存到本機」的回覆同樣只存在你的瀏覽器（最多 200 筆）；「姓名／學號／系所／組別」為選填欄位，僅用於你自行下載的練習證明圖檔，同樣只存在你的瀏覽器本機。</li>
       <li>填有 API 金鑰時會直接連線到你選擇的服務商，該金鑰只存在你的瀏覽器，本工具不會經手或保存金鑰，也不會向你收取任何 API 費用——實際費用依你與該服務商的方案計算。</li>
       <li>AI 生成內容可能有誤，使用前請自行查證；本工具與創作者不對後續 AI 輸出結果或因此產生的帳號爭議負責。</li>
       <li>僅供教學、課程及個人使用，禁止未經授權公開發布、販售或商業化使用。</li>
@@ -580,12 +614,55 @@ const EXAMPLES = [
     scenario:"shipping_complaint", stars:"2", productName:"露營折疊桌",
     customerText:"Order was supposed to arrive 5 days ago and still hasn't shown up. I needed it for a trip this weekend.",
     tone:"warm", lang:"bilingual", extra:"已協助加開優先出貨並致贈下次購物85折優惠券（非用於換取評論修改）"
+  },
+  {
+    label:"2星負評-與描述不符",
+    scenario:"negative_review", stars:"2", productName:"不鏽鋼保溫瓶 750ml",
+    customerText:"The listing says it keeps drinks hot for 12 hours, but my coffee is lukewarm after 4 hours. Not what was advertised.",
+    tone:"professional", lang:"bilingual", extra:"已請買家透過 Amazon 訊息提供批號，若為瑕疵品將安排換貨；商品頁的保溫說明已補充「需先以熱水預熱」"
+  },
+  {
+    label:"3星評論-有優有缺",
+    scenario:"negative_review", stars:"3", productName:"無線充電鬧鐘",
+    customerText:"Charging works fine and the design is nice, but the display is way too bright at night even on the lowest setting.",
+    tone:"warm", lang:"bilingual", extra:"長按亮度鍵 3 秒可開啟夜間全暗模式，說明書第 5 頁有圖示"
+  },
+  {
+    label:"4星好評-附小建議",
+    scenario:"positive_review", stars:"4", productName:"矽膠廚房收納籃（3入）",
+    customerText:"Really sturdy and easy to clean. Would be 5 stars if it came in a larger size.",
+    tone:"warm", lang:"bilingual", extra:"已將大尺寸需求轉給產品團隊參考"
+  },
+  {
+    label:"退貨請求-買錯型號",
+    scenario:"return_request", stars:"", productName:"筆電散熱支架 15.6 吋",
+    customerText:"I ordered the 15.6 inch version by mistake, my laptop is 17 inch. Can I exchange it?",
+    tone:"concise", lang:"bilingual", extra:"未拆封可於 30 天內退貨，請改下單 17 吋款；買家自身原因退貨的運費依 Amazon 退貨規定計算"
+  },
+  {
+    label:"買家提問-保固與電壓",
+    scenario:"buyer_question", stars:"", productName:"迷你電熱水壺 0.6L",
+    customerText:"Is this kettle 110V or 220V? And how long is the warranty?",
+    tone:"professional", lang:"bilingual", extra:"本款為 110–120V 美規插頭，不適用 220V 地區；提供 12 個月保固，可透過 Amazon 訊息申請"
+  },
+  {
+    label:"物流客訴-顯示送達沒收到",
+    scenario:"shipping_complaint", stars:"", productName:"露營 LED 營燈",
+    customerText:"Tracking says delivered yesterday but there's nothing at my door. I checked with my neighbors too.",
+    tone:"warm", lang:"bilingual", extra:"已向物流商提出查件，48 小時內若仍未找到包裹，將重新寄出或全額退款"
+  },
+  {
+    label:"A-to-z申訴-商品有瑕疵",
+    scenario:"atoz_claim", stars:"", productName:"電動牙刷替換刷頭（8入）",
+    customerText:"Buyer filed an A-to-z claim saying 3 of the 8 brush heads don't fit the handle, and they never received a reply from the seller.",
+    tone:"professional", lang:"bilingual", extra:"買家訊息因假日延誤回覆，已致歉並直接辦理全額退款，買家無須退回商品"
   }
 ];
 
 function renderExamples(){
   const box = document.getElementById('examples');
-  box.innerHTML = EXAMPLES.map((ex,i)=>`<button class="btn-ghost btn-sm" onclick="loadExample(${i})">${ex.label}</button>`).join('');
+  box.innerHTML = '<div class="ex-group">📝 範例（點一下帶入表單，內容皆為虛構）：</div>' +
+    EXAMPLES.map((ex,i)=>`<button class="btn-ghost btn-sm" onclick="loadExample(${i})">${ex.label}</button>`).join('');
 }
 function loadExample(i){
   const ex = EXAMPLES[i];
@@ -628,6 +705,7 @@ function openSettings(){
   document.getElementById('provider').value = s.provider||'';
   document.getElementById('apiKey').value = s.apiKey||'';
   document.getElementById('modelName').value = s.model||'';
+  document.getElementById('aiDisabled').checked = !!s.disabled;
   document.getElementById('settingsModal').style.display='flex';
 }
 function closeSettings(){ document.getElementById('settingsModal').style.display='none'; }
@@ -635,16 +713,22 @@ function saveSettings(){
   const s = {
     provider: document.getElementById('provider').value,
     apiKey: document.getElementById('apiKey').value.trim(),
-    model: document.getElementById('modelName').value.trim()
+    model: document.getElementById('modelName').value.trim(),
+    disabled: document.getElementById('aiDisabled').checked
   };
   localStorage.setItem('arrg_settings', JSON.stringify(s));
-  document.getElementById('modeBadge').textContent = (s.provider && s.apiKey) ? 'AI 優化模式' : '規則式範本';
+  updateModeBadge();
   closeSettings();
 }
-(function initBadge(){
+function aiActive(s){ return !!(s.provider && s.apiKey && !s.disabled); }
+function updateModeBadge(){
   const s = JSON.parse(localStorage.getItem('arrg_settings')||'{}');
-  document.getElementById('modeBadge').textContent = (s.provider && s.apiKey) ? 'AI 優化模式' : '規則式範本';
-})();
+  const b = document.getElementById('modeBadge');
+  if(aiActive(s)) b.textContent = 'AI 優化模式';
+  else if(s.provider && s.apiKey && s.disabled) b.textContent = '規則式範本（AI 已停用）';
+  else b.textContent = '規則式範本';
+}
+updateModeBadge();
 
 /* ---------------- 規則式範本庫 ---------------- */
 const TEMPLATES = {
@@ -730,6 +814,8 @@ function renderCompliance(issues){
 
 /* ---------------- 產生回覆 ---------------- */
 let lastOutput = {en:'', zh:''};
+let lastInput = null;
+let savedCurrent = false;
 
 async function generateReply(){
   const scenario = document.getElementById('scenario').value;
@@ -751,12 +837,15 @@ async function generateReply(){
   const settings = JSON.parse(localStorage.getItem('arrg_settings')||'{}');
   let en, zh;
 
-  if(settings.provider && settings.apiKey){
+  let mode = 'rule';
+  if(aiActive(settings)){
+    mode = 'ai';
     try{
       const aiResult = await callLLM({scenario, stars, productName, customerText, tone, lang, extra}, settings);
       en = aiResult.en; zh = aiResult.zh;
     }catch(err){
       outBox.textContent = 'AI 產生失敗，已改用規則式範本。錯誤：' + err.message;
+      mode = 'rule';
       const fb = ruleBasedReply({scenario, productName, extra});
       en = fb.en; zh = fb.zh;
     }
@@ -766,6 +855,9 @@ async function generateReply(){
   }
 
   lastOutput = {en, zh};
+  lastInput = {scenario, stars, productName, customerText, tone, lang, extra, mode,
+               provider: mode==='ai' ? settings.provider : '', at: new Date().toISOString()};
+  savedCurrent = false;
 
   if(lang === 'zh'){
     document.getElementById('langTabs').style.display='none';
@@ -780,6 +872,7 @@ async function generateReply(){
 
   const checkText = (lang==='zh') ? zh : en;
   renderCompliance(complianceCheck(checkText + '\n' + (lang==='bilingual'?zh:'')));
+  if(localStorage.getItem(AUTOSAVE_KEY)==='1') saveCurrentReply(true);
 }
 
 function switchTab(which){
@@ -918,6 +1011,133 @@ function downloadOutput(){
   a.download = 'amazon-reply.txt';
   a.click();
 }
+
+/* ---------------- 已存在本機的回覆（localStorage） ---------------- */
+const SAVED_KEY = 'arrgSavedReplies';
+const AUTOSAVE_KEY = 'arrgAutoSave';
+const SAVED_MAX = 200;
+const SCEN_LABEL = {negative_review:'負評回覆', positive_review:'正評感謝', return_request:'退貨/退款',
+  atoz_claim:'A-to-z 申訴', buyer_question:'買家提問', shipping_complaint:'物流客訴'};
+function toast(msg){
+  const t = document.getElementById('toast');
+  if(!t){ alert(msg); return; }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function loadSaved(){ try{ const a = JSON.parse(localStorage.getItem(SAVED_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function writeSaved(list){
+  try{ localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, SAVED_MAX))); return true; }
+  catch(e){ toast('儲存失敗：瀏覽器空間不足，請先匯出備份再刪掉一些舊的'); return false; }
+}
+function saveCurrentReply(auto){
+  if(!lastInput || (!lastOutput.en && !lastOutput.zh)){ if(!auto) toast('請先產生回覆'); return; }
+  if(savedCurrent){ if(!auto) toast('這則回覆已經存過了'); return; }
+  const list = loadSaved();
+  list.unshift(Object.assign({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)}, lastInput, {en:lastOutput.en, zh:lastOutput.zh}));
+  if(list.length > SAVED_MAX) toast('已超過 '+SAVED_MAX+' 筆，最舊的一筆已刪除');
+  if(writeSaved(list)){ savedCurrent = true; renderSaved(); if(!auto) toast('💾 已存到本機（共 '+Math.min(list.length,SAVED_MAX)+' 筆）'); }
+}
+function fmtTime(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function renderSaved(){
+  const all = loadSaved();
+  const q = (document.getElementById('savedSearch').value||'').trim().toLowerCase();
+  const list = q ? all.filter(r=>[r.productName,r.customerText,r.en,r.zh,r.extra].join('\n').toLowerCase().includes(q)) : all;
+  document.getElementById('savedCount').textContent = all.length + ' 筆';
+  const ul = document.getElementById('savedList');
+  if(!all.length){ ul.innerHTML = '<li class="saved-empty">還沒有存任何回覆。產生回覆後按「💾 存到本機」，或勾選「產生後自動存」。</li>'; return; }
+  if(!list.length){ ul.innerHTML = '<li class="saved-empty">找不到符合「'+esc(q)+'」的回覆。</li>'; return; }
+  ul.innerHTML = list.map(r=>`<li class="saved-item">
+    <div class="meta"><b>${esc(SCEN_LABEL[r.scenario]||r.scenario)}</b>${r.stars?'<span>'+esc(r.stars)+' 星</span>':''}<span>${esc(r.productName||'（未填商品）')}</span><span>${r.mode==='ai'?'🤖 AI':'📄 規則式'}</span><span>${esc(fmtTime(r.at))}</span></div>
+    <div class="preview">${esc(r.en||r.zh)}</div>
+    <div class="ops">
+      <button class="btn-ghost btn-sm" onclick="openSaved('${r.id}')">↩ 載回畫面</button>
+      <button class="btn-ghost btn-sm" onclick="copySaved('${r.id}')">📋 複製</button>
+      <button class="btn-ghost btn-sm" onclick="deleteSaved('${r.id}')">🗑 刪除</button>
+    </div></li>`).join('');
+}
+function findSaved(id){ return loadSaved().find(r=>r.id===id); }
+function openSaved(id){
+  const r = findSaved(id); if(!r) return;
+  ['scenario','stars','productName','customerText','tone','lang','extra'].forEach(k=>{ const el=document.getElementById(k); if(el && r[k]!=null) el.value = r[k]; });
+  lastOutput = {en:r.en||'', zh:r.zh||''};
+  lastInput = Object.assign({}, r); delete lastInput.en; delete lastInput.zh; delete lastInput.id;
+  savedCurrent = true;
+  const outBox = document.getElementById('output');
+  if(r.lang==='zh'){ document.getElementById('langTabs').style.display='none'; outBox.textContent = r.zh; }
+  else if(r.lang==='en'){ document.getElementById('langTabs').style.display='none'; outBox.textContent = r.en; }
+  else { document.getElementById('langTabs').style.display='flex'; switchTab('en'); }
+  renderCompliance(complianceCheck((r.lang==='zh'?r.zh:r.en) + '\n' + (r.lang==='bilingual'?r.zh:'')));
+  window.scrollTo({top:0, behavior:'smooth'});
+  toast('已載回這則回覆');
+}
+function savedText(r){
+  const parts = [r.lang==='zh'?'':r.en, r.lang==='en'?'':r.zh].filter(Boolean);
+  return parts.join('\n\n');
+}
+function copySaved(id){
+  const r = findSaved(id); if(!r) return;
+  navigator.clipboard.writeText(savedText(r)).then(()=>toast('已複製到剪貼簿'), ()=>toast('複製失敗，請改用「載回畫面」後手動複製'));
+}
+function deleteSaved(id){
+  const list = loadSaved(); const i = list.findIndex(r=>r.id===id); if(i<0) return;
+  const removed = list.splice(i,1)[0];
+  writeSaved(list); renderSaved();
+  const t = document.getElementById('toast');
+  t.innerHTML = '已刪除一筆 <button class="btn-ghost btn-sm" id="undoDel" style="margin-left:8px">復原</button>';
+  t.classList.add('show');
+  document.getElementById('undoDel').onclick = ()=>{ const l = loadSaved(); l.splice(Math.min(i,l.length),0,removed); writeSaved(l); renderSaved(); t.classList.remove('show'); };
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 5000);
+}
+function clearSaved(){
+  const n = loadSaved().length; if(!n){ toast('目前沒有存任何回覆'); return; }
+  if(!confirm('確定要刪除全部 '+n+' 筆已存的回覆嗎？建議先按「備份 .json」。')) return;
+  writeSaved([]); renderSaved(); toast('已全部清除');
+}
+function downloadBlob(text, name, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function exportSaved(kind){
+  const list = loadSaved(); if(!list.length){ toast('目前沒有存任何回覆'); return; }
+  const d = new Date(); const stamp = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  if(kind==='json'){
+    downloadBlob(JSON.stringify({format:'arrg-saved/1', exportedAt:d.toISOString(), items:list}, null, 2), 'amazon-replies-backup-'+stamp+'.json', 'application/json');
+  } else {
+    const txt = list.map((r,i)=>[
+      '==== '+(i+1)+'. '+(SCEN_LABEL[r.scenario]||r.scenario)+(r.stars?'｜'+r.stars+' 星':'')+'｜'+(r.productName||'（未填商品）')+'｜'+fmtTime(r.at)+'｜'+(r.mode==='ai'?'AI':'規則式')+' ====',
+      '【顧客原文】', r.customerText||'', r.extra?'【額外補充】\n'+r.extra:'', '【回覆】', savedText(r)
+    ].filter(Boolean).join('\n')).join('\n\n');
+    downloadBlob(txt, 'amazon-replies-'+stamp+'.txt', 'text/plain;charset=utf-8');
+  }
+}
+function importSaved(input){
+  const f = input.files && input.files[0]; input.value = '';
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let items;
+    try{ const j = JSON.parse(rd.result); items = Array.isArray(j) ? j : j.items; }catch(e){ toast('檔案不是有效的備份 .json'); return; }
+    if(!Array.isArray(items)){ toast('檔案不是有效的備份 .json'); return; }
+    const list = loadSaved(); const ids = new Set(list.map(r=>r.id)); let added = 0;
+    items.forEach(r=>{
+      if(!r || typeof r!=='object' || (!r.en && !r.zh)) return;
+      const clean = {};
+      ['id','scenario','stars','productName','customerText','tone','lang','extra','mode','provider','at','en','zh'].forEach(k=>{ if(r[k]!=null) clean[k]=String(r[k]).slice(0,20000); });
+      if(!clean.id || ids.has(clean.id)) clean.id = Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      if(!SCEN_LABEL[clean.scenario]) clean.scenario = 'buyer_question';
+      ids.add(clean.id); list.push(clean); added++;
+    });
+    list.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+    if(writeSaved(list)){ renderSaved(); toast('已匯入 '+added+' 筆'+(list.length>SAVED_MAX?'（超過 '+SAVED_MAX+' 筆的舊資料已略過）':'')); }
+  };
+  rd.readAsText(f);
+}
+function setAutoSave(on){ try{ localStorage.setItem(AUTOSAVE_KEY, on?'1':'0'); }catch(e){} toast(on?'已開啟：之後每次產生都會自動存到本機':'已關閉自動存'); }
+document.getElementById('autoSave').checked = localStorage.getItem(AUTOSAVE_KEY)==='1';
+renderSaved();
 
 /* ---------------- 身分資料與練習證明（PNG 圖檔，Canvas 繪製） ---------------- */
 const IDENTITY_KEY = 'amazonReviewReplyIdentity';

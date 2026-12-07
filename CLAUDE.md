@@ -4,7 +4,9 @@
 
 ## 設計重點
 - **規則式合規檢查**：偵測「以優惠換評論」等違反 Amazon 政策的用語；AI 產生的內容也會再跑一次檢查，不直接信任 AI。
-- 6 組虛構範例，不含真實買家資料。
+- 13 組虛構範例（2026-12-07 從 6 組加到 13 組，涵蓋 2／3／4 星與各情境），不含真實買家資料、不用真實品牌。
+- **API 金鑰可暫時停用**：設定的 `disabled` 旗標（`arrg_settings`），`aiActive()` 判斷，停用時不連線、金鑰保留。
+- **已存在本機的回覆**：`arrgSavedReplies`（最多 200 筆，含輸入、模式、en/zh），自動存開關 `arrgAutoSave`；搜尋、載回畫面、複製、刪除＋復原、全部匯出 .txt、備份／匯入 .json（`format: arrg-saved/1`，匯入只收白名單欄位）。
 - RWD（<600px）：並排欄位改堆疊、觸控熱區加大、input／select／textarea 字級 16px 避免 iOS 自動縮放。
 - Gemini 呼叫已套 `geminiModelFix()`（2026-11-09）。
 - **淺底色版本**（2026-12-07）：右上「☀️ 淺底色／🌙 深色」切換，`html[data-theme="light"]` 覆寫 CSS 變數（含頁首、跑馬燈、序號閘門、彈窗底色），選擇存 localStorage `arrgTheme`，`<head>` 內小 script 在繪製前套用避免閃爍。練習證明 PNG（canvas）維持深色不跟主題。
