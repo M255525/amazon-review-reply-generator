@@ -7,6 +7,7 @@
 - 6 組虛構範例，不含真實買家資料。
 - RWD（<600px）：並排欄位改堆疊、觸控熱區加大、input／select／textarea 字級 16px 避免 iOS 自動縮放。
 - Gemini 呼叫已套 `geminiModelFix()`（2026-11-09）。
+- **淺底色版本**（2026-12-07）：右上「☀️ 淺底色／🌙 深色」切換，`html[data-theme="light"]` 覆寫 CSS 變數（含頁首、跑馬燈、序號閘門、彈窗底色），選擇存 localStorage `arrgTheme`，`<head>` 內小 script 在繪製前套用避免閃爍。練習證明 PNG（canvas）維持深色不跟主題。
 
 ## 序號授權（2026-09-21 使用者要求加上）
 - 全螢幕 `#licenseGate`，骨架比照 `amazon-ppc-advisor`（主題色改琥珀 `--amber`），localStorage key `arrgLicenseSerial`。

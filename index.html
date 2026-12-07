@@ -6,6 +6,7 @@
 <title>Amazon 客評/客訴回覆信產生器</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#FF9900">
+<script>try{if(localStorage.getItem('arrgTheme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,15 +17,29 @@
     --bg:#0f1115; --panel:#181b22; --panel2:#1f232c; --border:#2b303b;
     --amber:#FF9900; --amber-dark:#e08600; --text:#e8eaed; --sub:#9aa1ac;
     --ok:#3ecf8e; --warn:#f5a623; --bad:#ff5c5c;
+    --head1:#131921; --head2:#232f3e; --head-text:#e8eaed; --head-sub:#9aa1ac;
+    --marquee-bg:#000; --gate-bg:rgba(15,17,21,.95); --overlay:rgba(0,0,0,.6);
+    color-scheme:dark;
   }
+  /* 淺底色版本 */
+  html[data-theme="light"]{
+    --bg:#f6f4ef; --panel:#ffffff; --panel2:#f9f8f5; --border:#ddd8cc;
+    --amber:#c76f00; --amber-dark:#a85d00; --text:#1f2328; --sub:#5f6670;
+    --ok:#17834f; --warn:#9a6200; --bad:#c62828;
+    --head1:#fff8ec; --head2:#ffeccc; --head-text:#1f2328; --head-sub:#5f6670;
+    --marquee-bg:#fff3df; --gate-bg:rgba(246,244,239,.96); --overlay:rgba(40,40,40,.35);
+    color-scheme:light;
+  }
+  html[data-theme="light"] .card,html[data-theme="light"] .modal,html[data-theme="light"] .gate-box{box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  html[data-theme="light"] .btn-primary,html[data-theme="light"] .lang-tabs button.active,html[data-theme="light"] .gate-btn-primary{color:#fff;}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft JhengHei",sans-serif;}
-  header{background:linear-gradient(90deg,#131921,#232f3e);padding:18px 24px;border-bottom:3px solid var(--amber);position:sticky;top:0;z-index:20;}
+  header{background:linear-gradient(90deg,var(--head1),var(--head2));color:var(--head-text);padding:18px 24px;border-bottom:3px solid var(--amber);position:sticky;top:0;z-index:20;}
   header h1{margin:0;font-size:22px;}
   header h1 span{color:var(--amber);}
-  header p{margin:4px 0 0;color:var(--sub);font-size:13px;}
+  header p{margin:4px 0 0;color:var(--head-sub);font-size:13px;}
 
-  #marqueeBar{position:fixed;top:0;left:0;right:0;height:30px;background:#000;border-bottom:1px solid var(--border);z-index:2100;overflow:hidden;display:none;align-items:center;}
+  #marqueeBar{position:fixed;top:0;left:0;right:0;height:30px;background:var(--marquee-bg);border-bottom:1px solid var(--border);z-index:2100;overflow:hidden;display:none;align-items:center;}
   #marqueeBar.show{display:flex;}
   #marqueeTrack{display:inline-block;white-space:nowrap;padding-left:100%;font-size:13px;font-weight:600;color:var(--amber);animation:marquee-scroll 30s linear infinite;}
   body.has-marquee{padding-top:30px;}
@@ -67,7 +82,7 @@
   .warn{background:rgba(245,166,35,.14);color:var(--warn);}
   .bad{background:rgba(255,92,92,.14);color:var(--bad);}
   .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);border:1px solid var(--border);color:var(--sub);margin-left:6px;}
-  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:center;justify-content:center;}
+  .modal-bg{display:none;position:fixed;inset:0;background:var(--overlay);z-index:50;align-items:center;justify-content:center;}
   .modal{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;width:400px;max-width:90vw;}
   .modal h3{margin-top:0;}
   .toplinks{display:flex;justify-content:flex-end;gap:10px;padding:10px 24px 0;}
@@ -97,7 +112,7 @@
     .footer-meta{gap:10px;}
   }
 
-  #licenseGate{position:fixed;inset:0;background:rgba(15,17,21,.95);z-index:2200;display:flex;align-items:center;justify-content:center;padding:20px;}
+  #licenseGate{position:fixed;inset:0;background:var(--gate-bg);z-index:2200;display:flex;align-items:center;justify-content:center;padding:20px;}
   #licenseGate.hidden{display:none;}
   .gate-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:32px;width:420px;max-width:92vw;text-align:center;}
   .gate-logo{font-size:20px;font-weight:700;margin-bottom:8px;color:var(--text);}
@@ -141,6 +156,7 @@
 <div class="toplinks">
   <span id="licenseBadge" class="license-badge" style="display:none;"></span>
   <button class="btn-ghost btn-sm" onclick="window.open('manual.html','_blank')">📖 操作手冊</button>
+  <button class="btn-ghost btn-sm" id="btnTheme" onclick="toggleTheme()" title="切換深色／淺底色">☀️ 淺底色</button>
   <button class="btn-ghost btn-sm" onclick="openSettings()">🔑 API 金鑰設定</button>
 </div>
 
@@ -593,6 +609,20 @@ function clearForm(){
 }
 
 /* ---------------- 設定 / BYOK ---------------- */
+function applyThemeLabel(){
+  const light = document.documentElement.getAttribute('data-theme')==='light';
+  const b = document.getElementById('btnTheme');
+  if(b) b.textContent = light ? '🌙 深色' : '☀️ 淺底色';
+}
+function toggleTheme(){
+  const light = document.documentElement.getAttribute('data-theme')!=='light';
+  if(light) document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.removeAttribute('data-theme');
+  try{ localStorage.setItem('arrgTheme', light?'light':'dark'); }catch(e){}
+  applyThemeLabel();
+}
+document.addEventListener('DOMContentLoaded', applyThemeLabel);
+applyThemeLabel();
 function openSettings(){
   const s = JSON.parse(localStorage.getItem('arrg_settings')||'{}');
   document.getElementById('provider').value = s.provider||'';
